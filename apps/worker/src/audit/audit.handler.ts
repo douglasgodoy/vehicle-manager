@@ -21,13 +21,13 @@ export class AuditHandler implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this.queueUrl = this.configService.get<string>('SQS_QUEUE_URL');
+    this.queueUrl = this.configService.getOrThrow<string>('SQS_QUEUE_URL');
     this.sqsClient = new SQSClient({
-      endpoint: this.configService.get<string>('SQS_ENDPOINT'),
-      region: this.configService.get<string>('SQS_REGION'),
+      endpoint: this.configService.getOrThrow<string>('SQS_ENDPOINT'),
+      region: this.configService.getOrThrow<string>('SQS_REGION'),
       credentials: {
-        accessKeyId: this.configService.get<string>('SQS_ACCESS_KEY_ID'),
-        secretAccessKey: this.configService.get<string>('SQS_SECRET_ACCESS_KEY'),
+        accessKeyId: this.configService.getOrThrow<string>('SQS_ACCESS_KEY_ID'),
+        secretAccessKey: this.configService.getOrThrow<string>('SQS_SECRET_ACCESS_KEY'),
       },
     });
     this.isRunning = true;

@@ -14,17 +14,17 @@ jest.mock('@aws-sdk/client-sqs', () => {
   };
 });
 
+const configValues: Record<string, string> = {
+  SQS_QUEUE_URL: 'http://localhost:4566/000000000000/audit-queue',
+  SQS_ENDPOINT: 'http://localhost:4566',
+  SQS_REGION: 'us-east-1',
+  SQS_ACCESS_KEY_ID: 'test',
+  SQS_SECRET_ACCESS_KEY: 'test',
+};
+
 const mockConfigService = {
-  get: jest.fn((key: string) => {
-    const config: Record<string, string> = {
-      SQS_QUEUE_URL: 'http://localhost:4566/000000000000/audit-queue',
-      SQS_ENDPOINT: 'http://localhost:4566',
-      SQS_REGION: 'us-east-1',
-      SQS_ACCESS_KEY_ID: 'test',
-      SQS_SECRET_ACCESS_KEY: 'test',
-    };
-    return config[key];
-  }),
+  get: jest.fn((key: string) => configValues[key]),
+  getOrThrow: jest.fn((key: string) => configValues[key]),
 };
 
 describe('QueueService', () => {
