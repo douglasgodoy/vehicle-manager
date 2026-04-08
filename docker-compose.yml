@@ -75,5 +75,14 @@ services:
       elasticmq:
         condition: service_healthy
 
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - '4200:4200'
+    depends_on:
+      - api
+
 volumes:
   pgdata:
