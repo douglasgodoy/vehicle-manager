@@ -1,0 +1,79 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: vehicle_manager
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  elasticmq:
+    image: softwaremill/elasticmq
+    ports:
+      - '9324:9324'
+      - '9325:9325'
+    volumes:
+      - ./elasticmq.conf:/opt/elasticmq.conf
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:9324 || exit 0']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - '3000:3000'
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE: vehicle_manager
+      SQS_ENDPOINT: http://elasticmq:9324
+      SQS_REGION: us-east-1
+      SQS_QUEUE_URL: http://elasticmq:9324/000000000000/vehicle-events
+      SQS_ACCESS_KEY_ID: test
+      SQS_SECRET_ACCESS_KEY: test
+      API_PORT: 3000
+      THROTTLE_TTL: 60000
+      THROTTLE_LIMIT: 60
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticmq:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE: vehicle_manager
+      SQS_ENDPOINT: http://elasticmq:9324
+      SQS_REGION: us-east-1
+      SQS_QUEUE_URL: http://elasticmq:9324/000000000000/vehicle-events
+      SQS_ACCESS_KEY_ID: test
+      SQS_SECRET_ACCESS_KEY: test
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticmq:
+        condition: service_healthy
+
+volumes:
+  pgdata:
