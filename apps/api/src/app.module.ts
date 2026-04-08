@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { VehiclesModule } from './vehicles/vehicles.module';
+import { QueueModule } from './queue/queue.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { VehiclesModule } from './vehicles/vehicles.module';
       }),
     }),
     VehiclesModule,
+    QueueModule,
   ],
   providers: [
     {

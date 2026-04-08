@@ -3,7 +3,8 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { NotFoundException } from '@nestjs/common';
 import { VehiclesService } from './vehicles.service';
 import { Vehicle } from './entities/vehicle.entity';
-import { CreateVehicleDto, UpdateVehicleDto, PaginationQueryDto } from '@app/shared';
+import { CreateVehicleDto, UpdateVehicleDto, PaginationQueryDto, AuditAction } from '@app/shared';
+import { QueueService } from '../queue/queue.service';
 
 const mockVehicle: Vehicle = {
   id: 'uuid-1',
@@ -26,6 +27,10 @@ const mockRepository = {
   remove: jest.fn(),
 };
 
+const mockQueueService = {
+  publishAuditEvent: jest.fn().mockResolvedValue(undefined),
+};
+
 describe('VehiclesService', () => {
   let service: VehiclesService;
 
@@ -36,6 +41,10 @@ describe('VehiclesService', () => {
         {
           provide: getRepositoryToken(Vehicle),
           useValue: mockRepository,
+        },
+        {
+          provide: QueueService,
+          useValue: mockQueueService,
         },
       ],
     }).compile();
@@ -63,6 +72,28 @@ describe('VehiclesService', () => {
       expect(mockRepository.create).toHaveBeenCalledWith(dto);
       expect(mockRepository.save).toHaveBeenCalledWith(mockVehicle);
       expect(result).toEqual(mockVehicle);
+    });
+
+    it('should publish a CREATE audit event after saving', async () => {
+      const dto: CreateVehicleDto = {
+        placa: 'ABC1D23',
+        chassi: '12345678901234567',
+        renavam: '12345678901',
+        modelo: 'Civic',
+        marca: 'Honda',
+        ano: 2020,
+      };
+
+      mockRepository.create.mockReturnValue(mockVehicle);
+      mockRepository.save.mockResolvedValue(mockVehicle);
+
+      await service.create(dto);
+
+      expect(mockQueueService.publishAuditEvent).toHaveBeenCalledWith(
+        AuditAction.CREATE,
+        mockVehicle.id,
+        { ...mockVehicle },
+      );
     });
   });
 
@@ -149,6 +180,23 @@ describe('VehiclesService', () => {
       expect(result).toEqual(updatedVehicle);
     });
 
+    it('should publish an UPDATE audit event after saving', async () => {
+      const dto: UpdateVehicleDto = { modelo: 'Accord' };
+      const updatedVehicle = { ...mockVehicle, modelo: 'Accord' };
+
+      mockRepository.findOne.mockResolvedValue(mockVehicle);
+      mockRepository.merge.mockReturnValue(updatedVehicle);
+      mockRepository.save.mockResolvedValue(updatedVehicle);
+
+      await service.update('uuid-1', dto);
+
+      expect(mockQueueService.publishAuditEvent).toHaveBeenCalledWith(
+        AuditAction.UPDATE,
+        updatedVehicle.id,
+        { ...updatedVehicle },
+      );
+    });
+
     it('should throw NotFoundException if vehicle does not exist', async () => {
       mockRepository.findOne.mockResolvedValue(null);
 
@@ -166,6 +214,19 @@ describe('VehiclesService', () => {
       expect(mockRepository.findOne).toHaveBeenCalledWith({ where: { id: 'uuid-1' } });
       expect(mockRepository.remove).toHaveBeenCalledWith(mockVehicle);
       expect(result).toEqual(mockVehicle);
+    });
+
+    it('should publish a DELETE audit event after removing', async () => {
+      mockRepository.findOne.mockResolvedValue(mockVehicle);
+      mockRepository.remove.mockResolvedValue(mockVehicle);
+
+      await service.remove('uuid-1');
+
+      expect(mockQueueService.publishAuditEvent).toHaveBeenCalledWith(
+        AuditAction.DELETE,
+        'uuid-1',
+        { ...mockVehicle },
+      );
     });
 
     it('should throw NotFoundException if vehicle does not exist', async () => {
