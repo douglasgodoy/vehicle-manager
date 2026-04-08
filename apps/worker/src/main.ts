@@ -1,8 +1,11 @@
 import { NestFactory } from '@nestjs/core';
-import { WorkerModule } from './worker.module';
+import { AppModule } from './app.module';
+import { Logger } from '@nestjs/common';
 
 async function bootstrap() {
-  const app = await NestFactory.create(WorkerModule);
-  await app.listen(process.env.port ?? 3000);
+  const logger = new Logger('Worker');
+  const app = await NestFactory.create(AppModule);
+  await app.init();
+  logger.log('Worker is listening for SQS messages...');
 }
 bootstrap();
