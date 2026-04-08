@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
-import * as request from 'supertest';
+import request = require('supertest');
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -30,6 +30,7 @@ describe('Vehicles API (e2e)', () => {
           synchronize: true,
         }),
         ThrottlerModule.forRoot({ throttlers: [{ ttl: 60000, limit: 100 }] }),
+        QueueModule,
         VehiclesModule,
       ],
     })
